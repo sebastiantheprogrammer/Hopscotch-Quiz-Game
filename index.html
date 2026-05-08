@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Alma Misionera Hopscotch Quiz</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    body {
+      overflow-x: hidden;
+    }
+
+    .tile {
+      height: 96px;
+      border: 4px solid black;
+      border-radius: 14px;
+      font-size: 36px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: white;
+      transition: 0.25s ease;
+    }
+
+    .tile:hover {
+      transform: scale(1.04);
+    }
+
+    .locked {
+      opacity: 0.3;
+      background: #e5e7eb;
+    }
+
+    .completed {
+      background: black;
+      color: white;
+    }
+
+    .flip-card {
+      animation: flipIn 0.35s ease;
+    }
+
+    @keyframes flipIn {
+      from {
+        transform: rotateY(90deg) scale(0.9);
+        opacity: 0;
+      }
+
+      to {
+        transform: rotateY(0deg) scale(1);
+        opacity: 1;
+      }
+    }
+
+    .sun-rays {
+      position: absolute;
+      top: -52px;
+      left: 50%;
+      width: 180px;
+      height: 80px;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    .sun-rays span {
+      position: absolute;
+      width: 6px;
+      height: 32px;
+      background: black;
+      border-radius: 999px;
+      left: 50%;
+      top: 45px;
+      transform-origin: center 70px;
+    }
+
+    .sun-rays span:nth-child(1) { transform: rotate(-70deg) translateY(-55px); }
+    .sun-rays span:nth-child(2) { transform: rotate(-50deg) translateY(-55px); }
+    .sun-rays span:nth-child(3) { transform: rotate(-30deg) translateY(-55px); }
+    .sun-rays span:nth-child(4) { transform: rotate(-15deg) translateY(-55px); }
+    .sun-rays span:nth-child(5) { transform: rotate(0deg) translateY(-55px); }
+    .sun-rays span:nth-child(6) { transform: rotate(15deg) translateY(-55px); }
+    .sun-rays span:nth-child(7) { transform: rotate(30deg) translateY(-55px); }
+    .sun-rays span:nth-child(8) { transform: rotate(50deg) translateY(-55px); }
+    .sun-rays span:nth-child(9) { transform: rotate(70deg) translateY(-55px); }
+
+    #message {
+      z-index: 9999;
+    }
+
+    #modal {
+      z-index: 50;
+    }
+  </style>
+</head>
+
+<body class="bg-white text-black">
+  <main class="min-h-screen flex flex-col items-center px-4 py-8">
+    <h1 class="text-4xl font-black text-center">Alma Misionera</h1>
+
+    <p class="text-center mt-2 max-w-md">
+      Click each hopscotch square. Get the answer right to unlock the next one.
+    </p>
+
+    <div id="progress" class="mt-6 text-lg font-bold">
+      Progress: 0/10
+    </div>
+
+    <div
+      id="message"
+      class="hidden fixed top-4 left-1/2 -translate-x-1/2 bg-white px-5 py-3 border-2 border-black rounded-xl font-bold shadow-lg"
+    ></div>
+
+    <section id="board" class="relative mt-20 w-[260px]">
+      <div class="sun-rays">
+        <span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span>
+      </div>
+
+      <button data-tile="10" class="tile h-28 w-full rounded-t-full">
+        10
+      </button>
+
+      <div class="grid grid-cols-2">
+        <button data-tile="8" class="tile">8</button>
+        <button data-tile="9" class="tile">9</button>
+      </div>
+
+      <button data-tile="7" class="tile mx-auto w-1/2">7</button>
+
+      <div class="grid grid-cols-2">
+        <button data-tile="5" class="tile">5</button>
+        <button data-tile="6" class="tile">6</button>
+      </div>
+
+      <button data-tile="4" class="tile mx-auto w-1/2">4</button>
+
+      <div class="grid grid-cols-2">
+        <button data-tile="2" class="tile">2</button>
+        <button data-tile="3" class="tile">3</button>
+      </div>
+
+      <button data-tile="1" class="tile mx-auto w-1/2">1</button>
+    </section>
+
+    <section
+      id="winScreen"
+      class="hidden mt-10 border-4 border-black rounded-2xl p-8 text-center max-w-md"
+    >
+      <h2 class="text-3xl font-black">You won!</h2>
+      <p class="mt-3">
+        You completed the Alma Misionera hopscotch quiz.
+      </p>
+
+      <button
+        onclick="resetGame()"
+        class="mt-5 bg-black text-white px-6 py-3 rounded-xl font-bold"
+      >
+        Play Again
+      </button>
+    </section>
+  </main>
+
+  <div
+    id="modal"
+    class="hidden fixed inset-0 bg-black/60 flex items-center justify-center p-4"
+  >
+    <div class="flip-card bg-white border-4 border-black rounded-2xl p-6 max-w-md w-full text-center">
+      <h2 id="questionNumber" class="text-2xl font-black mb-4"></h2>
+
+      <p id="questionText" class="text-lg font-semibold mb-5"></p>
+
+      <div id="answers" class="grid gap-3"></div>
+
+      <button
+        onclick="closeModal()"
+        class="mt-5 text-sm underline"
+      >
+        Close
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const questions = [
+      {
+        id: 1,
+        question: "What is the main theme of Alma Misionera?",
+        options: ["Serving God and helping others", "Making money", "Being famous", "Winning a game"],
+        answer: "Serving God and helping others"
+      },
+      {
+        id: 2,
+        question: "¿Quién habla en la canción?",
+        options: ["El yo lírico", "Un profesor", "Un rey", "Un enemigo"],
+        answer: "El yo lírico"
+      },
+      {
+        id: 3,
+        question: "What does alma misionera mean?",
+        options: ["A missionary soul", "A sad person", "A new life", "A church building"],
+        answer: "A missionary soul"
+      },
+      {
+        id: 4,
+        question: "The singer wants to serve wherever God calls him.",
+        options: ["True", "False"],
+        answer: "True"
+      },
+      {
+        id: 5,
+        question: "In the chorus, where does the singer ask to be taken?",
+        options: ["Where people need God's words", "To his school", "To his house", "To a city with money"],
+        answer: "Where people need God's words"
+      },
+      {
+        id: 6,
+        question: "What is missing in the places the singer wants to go?",
+        options: ["Hope and joy", "Cars and houses", "Food and sports", "Friends and games"],
+        answer: "Hope and joy"
+      },
+      {
+        id: 7,
+        question: "What does sed de ti mean in the song?",
+        options: ["A deep need for God", "Physical thirst", "Being hungry", "Being tired"],
+        answer: "A deep need for God"
+      },
+      {
+        id: 8,
+        question: "Which line shows active ministry?",
+        options: ["Por pueblos predicando", "Mi vida nueva", "No importa lo que sea", "Antes de que la espera"],
+        answer: "Por pueblos predicando"
+      },
+      {
+        id: 9,
+        question: "What is the tone of the song?",
+        options: ["Hopeful and willing", "Angry", "Confused", "Jealous"],
+        answer: "Hopeful and willing"
+      },
+      {
+        id: 10,
+        question: "What does the singer give to the Lord?",
+        options: ["His sincere heart", "His money", "His house", "His clothes"],
+        answer: "His sincere heart"
+      }
+    ];
+
+    let unlocked = 1;
+    let completed = [];
+    let currentTile = null;
+
+    const tiles = document.querySelectorAll(".tile");
+    const modal = document.getElementById("modal");
+    const message = document.getElementById("message");
+    const progress = document.getElementById("progress");
+    const board = document.getElementById("board");
+    const winScreen = document.getElementById("winScreen");
+    const questionNumber = document.getElementById("questionNumber");
+    const questionText = document.getElementById("questionText");
+    const answers = document.getElementById("answers");
+
+    tiles.forEach(tile => {
+      tile.addEventListener("click", () => {
+        openTile(Number(tile.dataset.tile));
+      });
+    });
+
+    updateBoard();
+
+    function openTile(num) {
+      if (num > unlocked) {
+        showMessage("Answer the earlier questions first.");
+        return;
+      }
+
+      currentTile = num;
+
+      const q = questions.find(item => item.id === num);
+
+      questionNumber.textContent = "Question " + q.id;
+      questionText.textContent = q.question;
+      answers.innerHTML = "";
+
+      q.options.forEach(option => {
+        const btn = document.createElement("button");
+        btn.textContent = option;
+        btn.className = "border-2 border-black rounded-xl py-3 px-4 font-bold hover:bg-black hover:text-white transition";
+
+        btn.onclick = () => {
+          checkAnswer(option);
+        };
+
+        answers.appendChild(btn);
+      });
+
+      modal.classList.remove("hidden");
+      hideMessage();
+    }
+
+    function checkAnswer(choice) {
+      const q = questions.find(item => item.id === currentTile);
+
+      if (choice === q.answer) {
+        showMessage("Correct!");
+
+        if (!completed.includes(currentTile)) {
+          completed.push(currentTile);
+        }
+
+        if (currentTile === 10) {
+          board.classList.add("hidden");
+          winScreen.classList.remove("hidden");
+        } else {
+          unlocked = Math.max(unlocked, currentTile + 1);
+        }
+
+        updateBoard();
+
+        setTimeout(() => {
+          closeModal();
+          hideMessage();
+        }, 800);
+      } else {
+        showMessage("Try again.");
+      }
+    }
+
+    function updateBoard() {
+      tiles.forEach(tile => {
+        const num = Number(tile.dataset.tile);
+
+        tile.classList.remove("locked");
+        tile.classList.remove("completed");
+
+        if (completed.includes(num)) {
+          tile.classList.add("completed");
+        } else if (num > unlocked) {
+          tile.classList.add("locked");
+        }
+      });
+
+      progress.textContent = "Progress: " + completed.length + "/10";
+    }
+
+    function showMessage(text) {
+      message.textContent = text;
+      message.classList.remove("hidden");
+
+      clearTimeout(window.messageTimer);
+
+      window.messageTimer = setTimeout(() => {
+        hideMessage();
+      }, 1400);
+    }
+
+    function hideMessage() {
+      message.classList.add("hidden");
+    }
+
+    function closeModal() {
+      modal.classList.add("hidden");
+    }
+
+    function resetGame() {
+      unlocked = 1;
+      completed = [];
+      currentTile = null;
+
+      board.classList.remove("hidden");
+      winScreen.classList.add("hidden");
+
+      closeModal();
+      hideMessage();
+      updateBoard();
+    }
+  </script>
+</body>
+</html>
